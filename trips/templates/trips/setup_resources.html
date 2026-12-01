@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminals, Routes & Buses | SmartBus Terminal</title>
+    <link href="https://jsdelivr.net" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Terminal, Route & Bus Fleet Setup (F-09)</h3>
+        <a href="{% url 'trip_list' %}" class="btn btn-dark">← Back to Trip Schedules</a>
+    </div>
+
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+    {% endfor %}
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white fw-bold">1. Add Terminal</div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="terminal">
+                        {{ t_form.as_p }}
+                        <button type="submit" class="btn btn-primary w-100">Save Terminal</button>
+                    </form>
+                    <hr>
+                    <h6>Existing Terminals ({{ terminals.count }})</h6>
+                    <ul class="small mb-0">
+                        {% for t in terminals %}<li>{{ t.terminal_name }} ({{ t.city }})</li>{% empty %}<li>None yet</li>{% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white fw-bold">2. Add Route & Official Fare</div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="route">
+                        {% if r_form.non_field_errors %}<div class="alert alert-danger small">{{ r_form.non_field_errors }}</div>{% endif %}
+                        {{ r_form.as_p }}
+                        <button type="submit" class="btn btn-success w-100">Save Route</button>
+                    </form>
+                    <hr>
+                    <h6>Existing Routes ({{ routes.count }})</h6>
+                    <ul class="small mb-0">
+                        {% for r in routes %}<li>{{ r.route_name }} — ₱{{ r.official_fare }}</li>{% empty %}<li>None yet</li>{% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning fw-bold">3. Add Bus (40-Seat Cap)</div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="bus">
+                        {{ b_form.as_p }}
+                        <button type="submit" class="btn btn-warning w-100">Save Bus</button>
+                    </form>
+                    <hr>
+                    <h6>Existing Buses ({{ buses.count }})</h6>
+                    <ul class="small mb-0">
+                        {% for b in buses %}<li>{{ b.plate_number }} ({{ b.get_status_display }})</li>{% empty %}<li>None yet</li>{% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

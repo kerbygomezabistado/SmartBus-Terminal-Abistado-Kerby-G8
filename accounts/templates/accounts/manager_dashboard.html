@@ -6,7 +6,10 @@
             <h2>Transit Terminal Management</h2>
             <p class="subtitle">Welcome back, <strong>{{ user.first_name|default:user.username }}</strong></p>
         </div>
-        <span class="badge badge-blue">{{ user.get_role_display }}</span>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <a href="{% url 'trip_list' %}" class="btn btn-primary">🚌 Trip & Bus Schedules (F-08)</a>
+            <span class="badge badge-blue">{{ user.get_role_display }}</span>
+        </div>
     </div>
 
     <div class="feature-grid">

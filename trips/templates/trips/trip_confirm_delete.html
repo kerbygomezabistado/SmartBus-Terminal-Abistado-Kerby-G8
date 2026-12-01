@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delete Trip | SmartBus Terminal</title>
+    <link href="https://jsdelivr.net" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-5" style="max-width: 550px;">
+    <div class="card border-danger shadow-sm">
+        <div class="card-header bg-danger text-white">
+            <h4 class="mb-0">Confirm Delete Scheduled Trip</h4>
+        </div>
+        <div class="card-body">
+            <p>Are you sure you want to permanently delete this scheduled trip?</p>
+            <ul class="list-group mb-3">
+                <li class="list-group-item"><strong>Route:</strong> {{ trip.route.route_name }} (₱{{ trip.route.official_fare }})</li>
+                <li class="list-group-item"><strong>Bus:</strong> {{ trip.bus.plate_number }}</li>
+                <li class="list-group-item"><strong>Driver:</strong> {{ trip.driver.get_full_name|default:trip.driver.username }}</li>
+                <li class="list-group-item"><strong>Departure:</strong> {{ trip.departure_datetime|date:"M d, Y h:i A" }}</li>
+            </ul>
+            <form method="post" class="d-flex justify-content-between">
+                {% csrf_token %}
+                <a href="{% url 'trip_list' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-danger">Yes, Delete Trip</button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>
