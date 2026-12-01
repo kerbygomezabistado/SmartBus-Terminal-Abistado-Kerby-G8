@@ -6,7 +6,10 @@
             <h2>Driver Boarding & Fare Console</h2>
             <p class="subtitle">Operator: <strong>{{ user.first_name|default:user.username }}</strong> • Live Capacity: <strong>{{ boarded_total }} / 40 Boarded</strong></p>
         </div>
-        <span class="badge badge-green">{{ user.get_role_display }}</span>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <a href="{% url 'trip_list' %}" class="btn btn-primary">🚌 My Assigned Trips (F-08)</a>
+            <span class="badge badge-green">{{ user.get_role_display }}</span>
+        </div>
     </div>
 
     {% if scan_result %}
