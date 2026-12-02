@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 from .models import Terminal, Route, Bus, Trip
 from accounts.models import CustomUser
 
@@ -14,6 +15,9 @@ class TerminalForm(forms.ModelForm):
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
+    def clean_terminal_name(self):
+        return self.cleaned_data['terminal_name'].strip()
+
 
 class RouteForm(forms.ModelForm):
     class Meta:
@@ -28,6 +32,9 @@ class RouteForm(forms.ModelForm):
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
+    def clean_route_name(self):
+        return self.cleaned_data['route_name'].strip()
+
 
 class BusForm(forms.ModelForm):
     class Meta:
@@ -37,6 +44,9 @@ class BusForm(forms.ModelForm):
             'plate_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., GXY-1234'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
         }
+
+    def clean_plate_number(self):
+        return self.cleaned_data['plate_number'].strip().upper()
 
 
 class TripForm(forms.ModelForm):
@@ -62,8 +72,14 @@ class TripForm(forms.ModelForm):
         self.fields['driver'].queryset = CustomUser.objects.filter(role='driver', is_active=True)
         self.fields['departure_datetime'].input_formats = ['%Y-%m-%dT%H:%M']
 
+    def clean_departure_datetime(self):
+        dt = self.cleaned_data.get('departure_datetime')
+        if dt and not self.instance.pk and dt < timezone.now():
+            raise forms.ValidationError("Departure date and time cannot be in the past (BR-20).")
+        return dt
+
     def clean_active_ticket_count(self):
         count = self.cleaned_data.get('active_ticket_count', 0)
-        if count < 0 or count > 40:
+        if count is None or count < 0 or count > 40:
             raise forms.ValidationError("Active tickets must be between 0 and 40 (BR-01 / BR-02).")
         return count
