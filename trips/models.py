@@ -1,5 +1,8 @@
+from decimal import Decimal
 from django.db import models
+from django.db.models import Q
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.conf import settings
 
 
@@ -8,6 +11,9 @@ class Terminal(models.Model):
     city = models.CharField(max_length=80)
     address = models.CharField(max_length=200, blank=True, null=True)
     is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['terminal_name']
 
     def __str__(self):
         return f"{self.terminal_name} ({self.city})"
@@ -20,10 +26,21 @@ class Route(models.Model):
     destination_terminal = models.ForeignKey(
         Terminal, on_delete=models.PROTECT, related_name='arriving_routes'
     )
-    route_name = models.CharField(max_length=120)
-    distance_km = models.DecimalField(max_digits=6, decimal_places=1)
-    official_fare = models.DecimalField(max_digits=10, decimal_places=2)
+    route_name = models.CharField(max_length=120, unique=True)
+    distance_km = models.DecimalField(
+        max_digits=6,
+        decimal_places=1,
+        validators=[MinValueValidator(Decimal('0.1'))],
+    )
+    official_fare = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('1.00'))],
+    )
     is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['route_name']
 
     def clean(self):
         if self.origin_terminal_id and self.destination_terminal_id:
@@ -45,8 +62,15 @@ class Bus(models.Model):
         ('RETIRED', 'Retired'),
     )
     plate_number = models.CharField(max_length=15, unique=True)
-    seat_capacity = models.PositiveSmallIntegerField(default=40, editable=False)
+    seat_capacity = models.PositiveSmallIntegerField(
+        default=40,
+        editable=False,
+        validators=[MinValueValidator(40), MaxValueValidator(40)],
+    )
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='ACTIVE')
+
+    class Meta:
+        ordering = ['plate_number']
 
     def __str__(self):
         return f"{self.plate_number} ({self.get_status_display()} - {self.seat_capacity} seats)"
@@ -74,12 +98,27 @@ class Trip(models.Model):
     )
     departure_datetime = models.DateTimeField()
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='SCHEDULED')
-    active_ticket_count = models.PositiveSmallIntegerField(default=0)
+    active_ticket_count = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(40)],
+    )
     sales_frozen = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-departure_datetime']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['bus', 'departure_datetime'],
+                condition=~Q(status='CANCELLED'),
+                name='unique_active_bus_per_departure',
+            ),
+            models.UniqueConstraint(
+                fields=['driver', 'departure_datetime'],
+                condition=~Q(status='CANCELLED'),
+                name='unique_active_driver_per_departure',
+            ),
+        ]
 
     def clean(self):
         if self.bus_id and self.bus.status != 'ACTIVE':
