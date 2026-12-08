@@ -1,128 +1,117 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartBus Terminal | Trip & Bus Scheduling</title>
-    <link href="https://jsdelivr.net" rel="stylesheet">
-</head>
-<body class="bg-light">
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="{% url 'trip_list' %}">SmartBus Terminal</a>
-        <div class="d-flex gap-2">
-            {% if user.role == 'manager' %}
-                <a href="{% url 'manager_dashboard' %}" class="btn btn-outline-light btn-sm">Manager Dashboard</a>
-                <a href="{% url 'setup_resources' %}" class="btn btn-outline-info btn-sm">Terminals, Routes & Buses</a>
-            {% else %}
-                <a href="{% url 'driver_dashboard' %}" class="btn btn-outline-light btn-sm">Driver Dashboard</a>
-            {% endif %}
-            <a href="{% url 'profile' %}" class="btn btn-outline-secondary btn-sm">Profile</a>
-            <a href="{% url 'logout' %}" class="btn btn-danger btn-sm">Logout</a>
-        </div>
-    </div>
-</nav>
+{% extends 'accounts/base.html' %}
 
-<div class="container">
-    {% for message in messages %}
-        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    {% endfor %}
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
+{% block content %}
+<div class="card" style="margin-bottom: 1.75rem;">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
         <div>
-            <h2 class="mb-0">Trip & Bus Schedules (F-08)</h2>
-            <small class="text-muted">Logged in as <strong>{{ user.get_full_name|default:user.username }}</strong> ({{ user.get_role_display }})</small>
+            <h2>Trip &amp; Bus Schedules (F-08)</h2>
+            <p class="subtitle">Logged in as <strong>{{ user.get_full_name|default:user.username }}</strong> ({{ user.get_role_display }})</p>
         </div>
         {% if user.role == 'manager' %}
-            <div class="d-flex gap-2">
-                <a href="{% url 'setup_resources' %}" class="btn btn-outline-primary">+ Add Terminal / Route / Bus</a>
-                <a href="{% url 'trip_create' %}" class="btn btn-primary">+ Schedule New Trip</a>
-            </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="{% url 'setup_resources' %}" class="btn btn-outline" style="color: #0f172a; border-color: #cbd5e1;">⚙️ Terminals, Routes &amp; Buses</a>
+            <a href="{% url 'trip_create' %}" class="btn btn-primary">+ Schedule New Trip</a>
+        </div>
         {% endif %}
     </div>
 
+    {% if messages %}
+        {% for message in messages %}
+            <div style="padding: 0.85rem 1.1rem; border-radius: 8px; margin-bottom: 1rem; font-weight: 600;
+                {% if message.tags == 'error' %}background: #fee2e2; border-left: 5px solid #dc2626; color: #7f1d1d;
+                {% else %}background: #dcfce7; border-left: 5px solid #16a34a; color: #14532d;{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
     {% if user.role == 'manager' and not has_resources %}
-        <div class="alert alert-warning">
+        <div style="background: #fef3c7; border-left: 5px solid #d97706; color: #78350f; padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1.25rem;">
             <strong>First-time setup needed:</strong> Add at least 2 Terminals, 1 Route, and 1 Active Bus on the
-            <a href="{% url 'setup_resources' %}" class="alert-link">Terminals, Routes & Buses</a> page before scheduling a trip.
+            <a href="{% url 'setup_resources' %}" style="color: #b45309; font-weight: 700; text-decoration: underline;">Terminals, Routes &amp; Buses</a>
+            page before scheduling a trip.
         </div>
     {% endif %}
 
-    <div class="card shadow-sm mb-4">
-        <div class="card-body table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-dark">
-                    <tr>
-                        <th>ID</th>
-                        <th>Route & Official Fare</th>
-                        <th>Bus (40-Seat Cap)</th>
-                        <th>Assigned Driver</th>
-                        <th>Departure</th>
-                        <th>Seats / Capacity</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for trip in trips %}
-                    <tr>
-                        <td>#{{ trip.id }}</td>
-                        <td>
-                            <strong>{{ trip.route.route_name }}</strong><br>
-                            <span class="badge bg-success">₱{{ trip.route.official_fare }}</span>
-                        </td>
-                        <td>{{ trip.bus.plate_number }}</td>
-                        <td>{{ trip.driver.get_full_name|default:trip.driver.username }}</td>
-                        <td>{{ trip.departure_datetime|date:"M d, Y h:i A" }}</td>
-                        <td>
-                            <strong>{{ trip.active_ticket_count }} / 40</strong>
-                            {% if trip.sales_frozen %}
-                                <span class="badge bg-danger ms-1">SALES FROZEN</span>
-                            {% else %}
-                                <span class="badge bg-info text-dark ms-1">{{ trip.remaining_seats }} open</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <span class="badge {% if trip.status == 'SCHEDULED' %}bg-primary{% elif trip.status == 'BOARDING' %}bg-warning text-dark{% elif trip.status == 'DEPARTED' %}bg-secondary{% else %}bg-danger{% endif %}">
-                                {{ trip.get_status_display }}
-                            </span>
-                        </td>
-                        <td>
-                            <a href="{% url 'trip_update' trip.id %}" class="btn btn-sm btn-warning">
-                                {% if user.role == 'manager' %}Edit{% else %}Update Status{% endif %}
-                            </a>
-                            {% if user.role == 'manager' %}
-                                <a href="{% url 'trip_delete' trip.id %}" class="btn btn-sm btn-danger">Delete</a>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="8" class="text-center py-4 text-muted">No trips scheduled yet.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+    {% if trips %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.92rem;">
+            <thead>
+                <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569;">
+                    <th style="padding: 12px;">ID</th>
+                    <th style="padding: 12px;">Route &amp; Official Fare</th>
+                    <th style="padding: 12px;">Bus (40-Seat Cap)</th>
+                    <th style="padding: 12px;">Assigned Driver</th>
+                    <th style="padding: 12px;">Departure</th>
+                    <th style="padding: 12px;">Seats / Capacity</th>
+                    <th style="padding: 12px;">Status</th>
+                    <th style="padding: 12px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trip in trips %}
+                <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 12px; font-weight: 700;">#{{ trip.id }}</td>
+                    <td style="padding: 12px;">
+                        <strong>{{ trip.route.route_name }}</strong><br>
+                        <span style="color: #059669; font-weight: 600; font-size: 0.85rem;">₱{{ trip.route.official_fare }}</span>
+                    </td>
+                    <td style="padding: 12px; font-weight: 600;">{{ trip.bus.plate_number }}</td>
+                    <td style="padding: 12px;">{{ trip.driver.get_full_name|default:trip.driver.username }}</td>
+                    <td style="padding: 12px;">{{ trip.departure_datetime|date:"M d, Y • h:i A" }}</td>
+                    <td style="padding: 12px;">
+                        <strong>{{ trip.active_ticket_count }} / 40</strong>
+                        {% if trip.sales_frozen %}
+                            <span class="badge" style="background: #fee2e2; color: #991b1b; margin-left: 4px;">FROZEN</span>
+                        {% else %}
+                            <span class="badge badge-green" style="margin-left: 4px;">{{ trip.remaining_seats }} left</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 12px;">
+                        {% if trip.status == 'SCHEDULED' %}
+                            <span class="badge badge-blue">Scheduled</span>
+                        {% elif trip.status == 'BOARDING' %}
+                            <span class="badge badge-amber">Boarding</span>
+                        {% elif trip.status == 'DEPARTED' %}
+                            <span class="badge badge-green">Departed</span>
+                        {% else %}
+                            <span class="badge" style="background: #fee2e2; color: #991b1b;">{{ trip.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 12px; display: flex; gap: 6px; flex-wrap: wrap;">
+                        <a href="{% url 'trip_update' trip.id %}" class="btn btn-outline" style="color: #0f172a; border-color: #cbd5e1; padding: 5px 10px; font-size: 0.82rem;">
+                            {% if user.role == 'manager' %}Edit{% else %}Update Status{% endif %}
+                        </a>
+                        {% if user.role == 'manager' %}
+                        <a href="{% url 'trip_delete' trip.id %}" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.82rem;">Delete</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
-
-    {% if user.role == 'manager' and audit_logs %}
-    <div class="card shadow-sm">
-        <div class="card-header bg-secondary text-white fw-bold">Recent Manager Audit Log (BR-29)</div>
-        <ul class="list-group list-group-flush">
-            {% for log in audit_logs %}
-                <li class="list-group-item small">
-                    <strong>[{{ log.logged_at|date:"M d, H:i" }}]</strong> {{ log.user.username }} —
-                    <span class="badge bg-dark">{{ log.action }}</span> {{ log.details }}
-                </li>
-            {% endfor %}
-        </ul>
+    {% else %}
+    <div style="text-align: center; padding: 2rem; background: #f8fafc; border-radius: 10px; border: 1px dashed #cbd5e1; color: #64748b;">
+        No trips scheduled yet.
     </div>
     {% endif %}
 </div>
-<script src="https://jsdelivr.net"></script>
-</body>
-</html>
+
+{% if user.role == 'manager' and audit_logs %}
+<div class="card">
+    <div class="card-header">
+        <h3>Recent Schedule &amp; Fare Audit Logs (BR-29)</h3>
+        <p class="subtitle">Automatic accountability trail for Manager and Driver trip actions</p>
+    </div>
+    <ul style="list-style: none; padding: 0; margin: 0; font-size: 0.88rem;">
+        {% for log in audit_logs %}
+        <li style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; gap: 10px;">
+            <span><strong style="color: #1e40af;">[{{ log.action }}]</strong> {{ log.details }}</span>
+            <span style="color: #64748b; white-space: nowrap;">{{ log.logged_at|date:"M d, h:i A" }} by {{ log.user.username }}</span>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+{% endblock %}

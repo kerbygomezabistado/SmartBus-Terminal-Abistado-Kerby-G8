@@ -1,32 +1,22 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Delete Trip | SmartBus Terminal</title>
-    <link href="https://jsdelivr.net" rel="stylesheet">
-</head>
-<body class="bg-light">
-<div class="container py-5" style="max-width: 550px;">
-    <div class="card border-danger shadow-sm">
-        <div class="card-header bg-danger text-white">
-            <h4 class="mb-0">Confirm Delete Scheduled Trip</h4>
-        </div>
-        <div class="card-body">
-            <p>Are you sure you want to permanently delete this scheduled trip?</p>
-            <ul class="list-group mb-3">
-                <li class="list-group-item"><strong>Route:</strong> {{ trip.route.route_name }} (₱{{ trip.route.official_fare }})</li>
-                <li class="list-group-item"><strong>Bus:</strong> {{ trip.bus.plate_number }}</li>
-                <li class="list-group-item"><strong>Driver:</strong> {{ trip.driver.get_full_name|default:trip.driver.username }}</li>
-                <li class="list-group-item"><strong>Departure:</strong> {{ trip.departure_datetime|date:"M d, Y h:i A" }}</li>
-            </ul>
-            <form method="post" class="d-flex justify-content-between">
-                {% csrf_token %}
-                <a href="{% url 'trip_list' %}" class="btn btn-secondary">Cancel</a>
-                <button type="submit" class="btn btn-danger">Yes, Delete Trip</button>
-            </form>
-        </div>
+{% extends 'accounts/base.html' %}
+
+{% block content %}
+<div class="card" style="max-width: 520px; margin: 0 auto;">
+    <div class="card-header">
+        <h2 style="color: #dc2626;">Confirm Trip Deletion</h2>
+        <p class="subtitle">This action will remove the scheduled trip and record an entry in the Manager Audit Log (BR-29)</p>
     </div>
+
+    <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; color: #7f1d1d;">
+        <p style="margin-bottom: 6px;"><strong>Route:</strong> {{ trip.route.route_name }} (₱{{ trip.route.official_fare }})</p>
+        <p style="margin-bottom: 6px;"><strong>Bus &amp; Driver:</strong> {{ trip.bus.plate_number }} • {{ trip.driver.get_full_name|default:trip.driver.username }}</p>
+        <p style="margin: 0;"><strong>Departure:</strong> {{ trip.departure_datetime|date:"M d, Y • h:i A" }}</p>
+    </div>
+
+    <form method="post" style="display: flex; gap: 10px;">
+        {% csrf_token %}
+        <a href="{% url 'trip_list' %}" class="btn btn-outline" style="color: #0f172a; border-color: #cbd5e1; flex: 1;">Cancel</a>
+        <button type="submit" class="btn btn-danger" style="flex: 1;">Yes, Delete Trip</button>
+    </form>
 </div>
-</body>
-</html>
+{% endblock %}
