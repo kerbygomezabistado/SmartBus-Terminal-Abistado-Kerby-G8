@@ -16,6 +16,7 @@ ROUTE_FARES = {
     'Cebu North Terminal - Bogo City': 210.00,
 }
 
+
 def kiosk_view(request):
     taken_seats = list(Ticket.objects.values_list('seat_number', flat=True))
     remaining_seats = max(0, 40 - len(taken_seats))
@@ -52,7 +53,11 @@ def kiosk_view(request):
     }
     return render(request, 'accounts/kiosk.html', context)
 
+
 def register_view(request):
+    if request.user.is_authenticated:
+        return redirect('manager_dashboard' if request.user.role == 'manager' else 'driver_dashboard')
+
     if request.method == 'POST':
         form = SmartBusRegisterForm(request.POST)
         if form.is_valid():
@@ -65,7 +70,11 @@ def register_view(request):
         form = SmartBusRegisterForm()
     return render(request, 'accounts/register.html', {'form': form})
 
+
 def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('manager_dashboard' if request.user.role == 'manager' else 'driver_dashboard')
+
     if request.method == 'POST':
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
@@ -80,10 +89,12 @@ def login_view(request):
         form = AuthenticationForm()
     return render(request, 'accounts/login.html', {'form': form})
 
+
 def logout_view(request):
     logout(request)
     messages.info(request, 'You have been logged out.')
     return redirect('login')
+
 
 @login_required
 def manager_dashboard(request):
@@ -108,6 +119,7 @@ def manager_dashboard(request):
     }
     return render(request, 'accounts/manager_dashboard.html', context)
 
+
 @login_required
 def toggle_driver_availability(request, driver_id):
     if request.user.role != 'manager':
@@ -118,6 +130,7 @@ def toggle_driver_availability(request, driver_id):
     status_text = 'Available for Dispatch' if driver.is_available else 'Unavailable / On Duty'
     messages.success(request, f"{driver.get_full_name() or driver.username} is now marked {status_text}.")
     return redirect('manager_dashboard')
+
 
 @login_required
 def toggle_driver_active(request, driver_id):
@@ -131,6 +144,7 @@ def toggle_driver_active(request, driver_id):
     state = 'activated' if driver.is_active else 'deactivated (history preserved)'
     messages.info(request, f"Account for {driver.get_full_name() or driver.username} has been {state}.")
     return redirect('manager_dashboard')
+
 
 @login_required
 def driver_dashboard(request):
@@ -172,6 +186,7 @@ def driver_dashboard(request):
         'boarded_total': boarded_total,
     }
     return render(request, 'accounts/driver_dashboard.html', context)
+
 
 @login_required
 def profile_view(request):
