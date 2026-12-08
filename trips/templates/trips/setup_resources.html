@@ -1,81 +1,105 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Terminals, Routes & Buses | SmartBus Terminal</title>
-    <link href="https://jsdelivr.net" rel="stylesheet">
-</head>
-<body class="bg-light">
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3>Terminal, Route & Bus Fleet Setup (F-09)</h3>
-        <a href="{% url 'trip_list' %}" class="btn btn-dark">← Back to Trip Schedules</a>
+{% extends 'accounts/base.html' %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 1.75rem;">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+            <h2>Terminal, Route &amp; Bus Fleet Setup (F-09)</h2>
+            <p class="subtitle">Manage active bus terminals, official route fares, and 40-seat fleet buses</p>
+        </div>
+        <a href="{% url 'trip_list' %}" class="btn btn-outline" style="color: #0f172a; border-color: #cbd5e1;">&larr; Back to Trip Schedules</a>
     </div>
 
-    {% for message in messages %}
-        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
-    {% endfor %}
+    {% if messages %}
+        {% for message in messages %}
+            <div style="padding: 0.85rem 1.1rem; border-radius: 8px; margin-bottom: 1rem; font-weight: 600;
+                {% if message.tags == 'error' %}background: #fee2e2; border-left: 5px solid #dc2626; color: #7f1d1d;
+                {% else %}background: #dcfce7; border-left: 5px solid #16a34a; color: #14532d;{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
 
-    <div class="row g-4">
-        <div class="col-md-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white fw-bold">1. Add Terminal</div>
-                <div class="card-body">
-                    <form method="post">
-                        {% csrf_token %}
-                        <input type="hidden" name="form_type" value="terminal">
-                        {{ t_form.as_p }}
-                        <button type="submit" class="btn btn-primary w-100">Save Terminal</button>
-                    </form>
-                    <hr>
-                    <h6>Existing Terminals ({{ terminals.count }})</h6>
-                    <ul class="small mb-0">
-                        {% for t in terminals %}<li>{{ t.terminal_name }} ({{ t.city }})</li>{% empty %}<li>None yet</li>{% endfor %}
-                    </ul>
-                </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-top: 1rem;">
+        <!-- 1. Add Terminal -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-top: 4px solid #2563eb; border-radius: 10px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+                <h3 style="font-size: 1.05rem; color: #0f172a; margin-bottom: 0.75rem;">1. Add Terminal</h3>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="terminal">
+                    {{ t_form.as_p }}
+                    <button type="submit" class="btn btn-primary w-100" style="margin-top: 0.75rem;">+ Save Terminal</button>
+                </form>
+            </div>
+            <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+                <h4 style="font-size: 0.9rem; color: #475569; margin-bottom: 0.5rem;">Existing Terminals ({{ terminals.count }})</h4>
+                <ul style="list-style: none; padding: 0; margin: 0; font-size: 0.88rem;">
+                    {% for t in terminals %}
+                        <li style="padding: 5px 0; border-bottom: 1px dashed #e2e8f0;"><strong>{{ t.terminal_name }}</strong> ({{ t.city }})</li>
+                    {% empty %}
+                        <li style="color: #94a3b8;">None yet</li>
+                    {% endfor %}
+                </ul>
             </div>
         </div>
 
-        <div class="col-md-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white fw-bold">2. Add Route & Official Fare</div>
-                <div class="card-body">
-                    <form method="post">
-                        {% csrf_token %}
-                        <input type="hidden" name="form_type" value="route">
-                        {% if r_form.non_field_errors %}<div class="alert alert-danger small">{{ r_form.non_field_errors }}</div>{% endif %}
-                        {{ r_form.as_p }}
-                        <button type="submit" class="btn btn-success w-100">Save Route</button>
-                    </form>
-                    <hr>
-                    <h6>Existing Routes ({{ routes.count }})</h6>
-                    <ul class="small mb-0">
-                        {% for r in routes %}<li>{{ r.route_name }} — ₱{{ r.official_fare }}</li>{% empty %}<li>None yet</li>{% endfor %}
-                    </ul>
-                </div>
+        <!-- 2. Add Route & Official Fare -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-top: 4px solid #16a34a; border-radius: 10px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+                <h3 style="font-size: 1.05rem; color: #0f172a; margin-bottom: 0.75rem;">2. Add Route &amp; Official Fare</h3>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="route">
+                    {% if r_form.non_field_errors %}
+                        <div style="background: #fee2e2; color: #991b1b; padding: 0.6rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 0.75rem;">
+                            {{ r_form.non_field_errors }}
+                        </div>
+                    {% endif %}
+                    {{ r_form.as_p }}
+                    <button type="submit" class="btn btn-success w-100" style="margin-top: 0.75rem;">+ Save Route</button>
+                </form>
+            </div>
+            <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+                <h4 style="font-size: 0.9rem; color: #475569; margin-bottom: 0.5rem;">Existing Routes ({{ routes.count }})</h4>
+                <ul style="list-style: none; padding: 0; margin: 0; font-size: 0.88rem;">
+                    {% for r in routes %}
+                        <li style="padding: 5px 0; border-bottom: 1px dashed #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                            <span><strong>{{ r.route_name }}</strong></span>
+                            <span class="badge badge-green">₱{{ r.official_fare }}</span>
+                        </li>
+                    {% empty %}
+                        <li style="color: #94a3b8;">None yet</li>
+                    {% endfor %}
+                </ul>
             </div>
         </div>
 
-        <div class="col-md-4">
-            <div class="card shadow-sm">
-                <div class="card-header bg-warning fw-bold">3. Add Bus (40-Seat Cap)</div>
-                <div class="card-body">
-                    <form method="post">
-                        {% csrf_token %}
-                        <input type="hidden" name="form_type" value="bus">
-                        {{ b_form.as_p }}
-                        <button type="submit" class="btn btn-warning w-100">Save Bus</button>
-                    </form>
-                    <hr>
-                    <h6>Existing Buses ({{ buses.count }})</h6>
-                    <ul class="small mb-0">
-                        {% for b in buses %}<li>{{ b.plate_number }} ({{ b.get_status_display }})</li>{% empty %}<li>None yet</li>{% endfor %}
-                    </ul>
-                </div>
+        <!-- 3. Add Bus (40-Seat Cap) -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-top: 4px solid #d97706; border-radius: 10px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+                <h3 style="font-size: 1.05rem; color: #0f172a; margin-bottom: 0.75rem;">3. Add Bus (40-Seat Cap)</h3>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="bus">
+                    {{ b_form.as_p }}
+                    <button type="submit" class="btn btn-primary w-100" style="margin-top: 0.75rem; background: #d97706;">+ Save Bus</button>
+                </form>
+            </div>
+            <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+                <h4 style="font-size: 0.9rem; color: #475569; margin-bottom: 0.5rem;">Existing Buses ({{ buses.count }})</h4>
+                <ul style="list-style: none; padding: 0; margin: 0; font-size: 0.88rem;">
+                    {% for b in buses %}
+                        <li style="padding: 5px 0; border-bottom: 1px dashed #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                            <strong>{{ b.plate_number }}</strong>
+                            <span class="badge {% if b.status == 'ACTIVE' %}badge-blue{% else %}badge-amber{% endif %}">{{ b.get_status_display }}</span>
+                        </li>
+                    {% empty %}
+                        <li style="color: #94a3b8;">None yet</li>
+                    {% endfor %}
+                </ul>
             </div>
         </div>
     </div>
 </div>
-</body>
-</html>
+{% endblock %}

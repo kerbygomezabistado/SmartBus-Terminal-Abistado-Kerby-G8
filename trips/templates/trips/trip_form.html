@@ -1,69 +1,61 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ page_title }} | SmartBus Terminal</title>
-    <link href="https://jsdelivr.net" rel="stylesheet">
-</head>
-<body class="bg-light">
-<div class="container py-5" style="max-width: 650px;">
-    {% for message in messages %}
-        <div class="alert alert-{{ message.tags|default:'danger' }}">{{ message }}</div>
-    {% endfor %}
+{% extends 'accounts/base.html' %}
 
-    <div class="card shadow-sm">
-        <div class="card-header bg-dark text-white">
-            <h4 class="mb-0">{{ page_title }}</h4>
+{% block content %}
+<div class="card" style="max-width: 640px; margin: 0 auto;">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+            <h2>{{ page_title }}</h2>
+            <p class="subtitle">Schedule or update a bus departure on an active route</p>
         </div>
-        <div class="card-body">
-            {% if user.role == 'driver' %}
-                <p><strong>Route:</strong> {{ trip.route.route_name }} (₱{{ trip.route.official_fare }})</p>
-                <p><strong>Bus:</strong> {{ trip.bus.plate_number }} | <strong>Departure:</strong> {{ trip.departure_datetime|date:"M d, Y h:i A" }}</p>
-                <form method="post">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Trip Status</label>
-                        <select name="status" class="form-select">
-                            <option value="SCHEDULED" {% if trip.status == 'SCHEDULED' %}selected{% endif %}>Scheduled</option>
-                            <option value="BOARDING" {% if trip.status == 'BOARDING' %}selected{% endif %}>Boarding</option>
-                            <option value="DEPARTED" {% if trip.status == 'DEPARTED' %}selected{% endif %}>Departed</option>
-                        </select>
-                    </div>
-                    <div class="d-flex justify-content-between">
-                        <a href="{% url 'trip_list' %}" class="btn btn-secondary">Back</a>
-                        <button type="submit" class="btn btn-primary">Save Status</button>
-                    </div>
-                </form>
-            {% else %}
-                <form method="post" novalidate>
-                    {% csrf_token %}
-                    {% if form.non_field_errors %}
-                        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-                    {% endif %}
-
-                    {% for field in form %}
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">{{ field.label }}</label>
-                            {{ field }}
-                            {% if field.errors %}
-                                <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
-                            {% endif %}
-                        </div>
-                    {% endfor %}
-
-                    <div class="alert alert-info small">
-                        <strong>Business Rules Enforced:</strong> Fixed 40-seat capacity (BR-01/BR-03), active buses & drivers only (BR-22), and no double-booking at the same departure time (BR-21).
-                    </div>
-
-                    <div class="d-flex justify-content-between">
-                        <a href="{% url 'trip_list' %}" class="btn btn-secondary">Cancel</a>
-                        <button type="submit" class="btn btn-primary">Save Trip</button>
-                    </div>
-                </form>
-            {% endif %}
-        </div>
+        <a href="{% url 'trip_list' %}" class="btn btn-outline" style="color: #0f172a; border-color: #cbd5e1;">&larr; Cancel</a>
     </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div style="padding: 0.85rem 1.1rem; border-radius: 8px; margin-bottom: 1rem; font-weight: 600;
+                {% if message.tags == 'error' %}background: #fee2e2; border-left: 5px solid #dc2626; color: #7f1d1d;
+                {% else %}background: #dcfce7; border-left: 5px solid #16a34a; color: #14532d;{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div style="background: #eff6ff; border-left: 4px solid #2563eb; color: #1e3a8a; padding: 0.85rem 1rem; border-radius: 8px; font-size: 0.88rem; margin-bottom: 1.25rem;">
+        <strong>Business Rules Enforced:</strong> Fixed 40-seat capacity (BR-01/BR-03), active buses &amp; drivers only (BR-22), no past departure times (BR-20), and no double-booking at the same departure time (BR-21).
+    </div>
+
+    {% if user.role == 'driver' and trip %}
+        <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 1.25rem;">
+            <p style="margin-bottom: 6px;"><strong>Route:</strong> {{ trip.route.route_name }} (₱{{ trip.route.official_fare }})</p>
+            <p style="margin-bottom: 6px;"><strong>Bus:</strong> {{ trip.bus.plate_number }} • <strong>Departure:</strong> {{ trip.departure_datetime|date:"M d, Y h:i A" }}</p>
+            <p style="margin: 0;"><strong>Current Occupancy:</strong> {{ trip.active_ticket_count }} / 40 seats</p>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <p style="margin-bottom: 1rem;">
+                <label>Update Live Trip Status</label>
+                <select name="status">
+                    <option value="SCHEDULED" {% if trip.status == 'SCHEDULED' %}selected{% endif %}>Scheduled</option>
+                    <option value="BOARDING" {% if trip.status == 'BOARDING' %}selected{% endif %}>Boarding</option>
+                    <option value="DEPARTED" {% if trip.status == 'DEPARTED' %}selected{% endif %}>Departed</option>
+                </select>
+            </p>
+            <button type="submit" class="btn btn-primary w-100">Save Status Update</button>
+        </form>
+    {% else %}
+        <form method="post">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div style="background: #fee2e2; border-left: 5px solid #dc2626; color: #7f1d1d; padding: 0.85rem; border-radius: 8px; margin-bottom: 1rem; font-weight: 600;">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+            {{ form.as_p }}
+            <div style="display: flex; gap: 10px; margin-top: 1.25rem;">
+                <a href="{% url 'trip_list' %}" class="btn btn-outline" style="color: #0f172a; border-color: #cbd5e1; flex: 1;">Cancel</a>
+                <button type="submit" class="btn btn-primary" style="flex: 2;">Save Trip</button>
+            </div>
+        </form>
+    {% endif %}
 </div>
-</body>
-</html>
+{% endblock %}
