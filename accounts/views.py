@@ -7,8 +7,9 @@ from django.utils import timezone
 from django.db.models import Sum
 from .forms import SmartBusRegisterForm, ProfileUpdateForm
 from .models import CustomUser, Ticket
+from trips.models import Route, Trip
 
-ROUTE_FARES = {
+DEFAULT_ROUTE_FARES = {
     'Cebu South Terminal - Carcar City': 85.00,
     'Cebu South Terminal - Moalboal': 185.00,
     'Cebu South Terminal - Oslob': 250.00,
@@ -16,8 +17,25 @@ ROUTE_FARES = {
     'Cebu North Terminal - Bogo City': 210.00,
 }
 
-
 def kiosk_view(request):
+    live_routes = {}
+
+    upcoming_trips = Trip.objects.select_related('route', 'bus').filter(
+        status__in=['SCHEDULED', 'BOARDING']
+    ).order_by('departure_datetime')
+
+    for trip in upcoming_trips:
+        dep_str = timezone.localtime(trip.departure_datetime).strftime('%b %d, %I:%M %p')
+        label = f"{trip.route.route_name} [Bus {trip.bus.plate_number} • {dep_str}]"
+        live_routes[label] = trip.route.official_fare
+
+    for route in Route.objects.filter(is_active=True).order_by('route_name'):
+        if route.route_name not in live_routes:
+            live_routes[route.route_name] = route.official_fare
+
+    if not live_routes:
+        live_routes = DEFAULT_ROUTE_FARES.copy()
+
     taken_seats = list(Ticket.objects.values_list('seat_number', flat=True))
     remaining_seats = max(0, 40 - len(taken_seats))
     generated_ticket = None
@@ -32,8 +50,10 @@ def kiosk_view(request):
 
             if seat in taken_seats or seat < 1 or seat > 40:
                 messages.error(request, f'Seat #{seat} is already taken or invalid. Please pick an open seat.')
+            elif route not in live_routes:
+                messages.error(request, 'Selected route or trip is no longer available.')
             else:
-                fare = ROUTE_FARES.get(route, 85.00)
+                fare = live_routes[route]
                 generated_ticket = Ticket.objects.create(
                     route_name=route,
                     seat_number=seat,
@@ -46,13 +66,12 @@ def kiosk_view(request):
 
     available_seats = [s for s in range(1, 41) if s not in taken_seats]
     context = {
-        'routes': ROUTE_FARES,
+        'routes': live_routes,
         'available_seats': available_seats,
         'remaining_seats': remaining_seats,
         'generated_ticket': generated_ticket,
     }
     return render(request, 'accounts/kiosk.html', context)
-
 
 def register_view(request):
     if request.user.is_authenticated:
@@ -69,7 +88,6 @@ def register_view(request):
     else:
         form = SmartBusRegisterForm()
     return render(request, 'accounts/register.html', {'form': form})
-
 
 def login_view(request):
     if request.user.is_authenticated:
@@ -89,12 +107,10 @@ def login_view(request):
         form = AuthenticationForm()
     return render(request, 'accounts/login.html', {'form': form})
 
-
 def logout_view(request):
     logout(request)
     messages.info(request, 'You have been logged out.')
     return redirect('login')
-
 
 @login_required
 def manager_dashboard(request):
@@ -119,7 +135,6 @@ def manager_dashboard(request):
     }
     return render(request, 'accounts/manager_dashboard.html', context)
 
-
 @login_required
 def toggle_driver_availability(request, driver_id):
     if request.user.role != 'manager':
@@ -130,7 +145,6 @@ def toggle_driver_availability(request, driver_id):
     status_text = 'Available for Dispatch' if driver.is_available else 'Unavailable / On Duty'
     messages.success(request, f"{driver.get_full_name() or driver.username} is now marked {status_text}.")
     return redirect('manager_dashboard')
-
 
 @login_required
 def toggle_driver_active(request, driver_id):
@@ -144,7 +158,6 @@ def toggle_driver_active(request, driver_id):
     state = 'activated' if driver.is_active else 'deactivated (history preserved)'
     messages.info(request, f"Account for {driver.get_full_name() or driver.username} has been {state}.")
     return redirect('manager_dashboard')
-
 
 @login_required
 def driver_dashboard(request):
@@ -186,7 +199,6 @@ def driver_dashboard(request):
         'boarded_total': boarded_total,
     }
     return render(request, 'accounts/driver_dashboard.html', context)
-
 
 @login_required
 def profile_view(request):
