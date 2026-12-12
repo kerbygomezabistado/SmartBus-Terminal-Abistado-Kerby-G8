@@ -36,26 +36,30 @@ def kiosk_view(request):
     if not live_routes:
         live_routes = DEFAULT_ROUTE_FARES.copy()
 
-    taken_seats = list(Ticket.objects.values_list('seat_number', flat=True))
+    route_keys = list(live_routes.keys())
+    selected_route = request.POST.get('route_name') or request.GET.get('route') or route_keys[0]
+    if selected_route not in live_routes:
+        selected_route = route_keys[0]
+
+    taken_seats = list(
+        Ticket.objects.filter(route_name=selected_route).values_list('seat_number', flat=True)
+    )
     remaining_seats = max(0, 40 - len(taken_seats))
     generated_ticket = None
 
     if request.method == 'POST':
         if remaining_seats <= 0:
-            messages.error(request, 'CAPACITY FREEZE (F-05): All 40 seats on this bus are full!')
+            messages.error(request, f'CAPACITY FREEZE (F-05): All 40 seats for {selected_route} are full!')
         else:
-            route = request.POST.get('route_name')
             seat = int(request.POST.get('seat_number'))
             pay_method = request.POST.get('payment_method')
 
             if seat in taken_seats or seat < 1 or seat > 40:
-                messages.error(request, f'Seat #{seat} is already taken or invalid. Please pick an open seat.')
-            elif route not in live_routes:
-                messages.error(request, 'Selected route or trip is no longer available.')
+                messages.error(request, f'Seat #{seat} is already taken on this route. Please pick an open seat.')
             else:
-                fare = live_routes[route]
+                fare = live_routes[selected_route]
                 generated_ticket = Ticket.objects.create(
-                    route_name=route,
+                    route_name=selected_route,
                     seat_number=seat,
                     official_fare=fare,
                     payment_method=pay_method,
@@ -67,6 +71,7 @@ def kiosk_view(request):
     available_seats = [s for s in range(1, 41) if s not in taken_seats]
     context = {
         'routes': live_routes,
+        'selected_route': selected_route,
         'available_seats': available_seats,
         'remaining_seats': remaining_seats,
         'generated_ticket': generated_ticket,
