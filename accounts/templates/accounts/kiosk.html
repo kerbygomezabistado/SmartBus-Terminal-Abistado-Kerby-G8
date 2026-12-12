@@ -28,9 +28,9 @@
         {% csrf_token %}
         <p>
             <label>Select Destination Route (F-01 / F-02 Locked Fare)</label>
-            <select name="route_name" required>
+            <select name="route_name" required onchange="window.location.href='?route=' + encodeURIComponent(this.value)">
                 {% for route, fare in routes.items %}
-                    <option value="{{ route }}">{{ route }} — ₱{{ fare }}</option>
+                    <option value="{{ route }}" {% if route == selected_route %}selected{% endif %}>{{ route }} — ₱{{ fare }}</option>
                 {% endfor %}
             </select>
         </p>
