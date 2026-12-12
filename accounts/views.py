@@ -4,6 +4,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
+from django.db import transaction
 from django.db.models import Sum
 from .forms import SmartBusRegisterForm, ProfileUpdateForm
 from .models import CustomUser, Ticket
@@ -19,6 +20,7 @@ DEFAULT_ROUTE_FARES = {
 
 def kiosk_view(request):
     live_routes = {}
+    trip_map = {}
 
     upcoming_trips = Trip.objects.select_related('route', 'bus').filter(
         status__in=['SCHEDULED', 'BOARDING']
@@ -28,6 +30,7 @@ def kiosk_view(request):
         dep_str = timezone.localtime(trip.departure_datetime).strftime('%b %d, %I:%M %p')
         label = f"{trip.route.route_name} [Bus {trip.bus.plate_number} • {dep_str}]"
         live_routes[label] = trip.route.official_fare
+        trip_map[label] = trip
 
     for route in Route.objects.filter(is_active=True).order_by('route_name'):
         if route.route_name not in live_routes:
@@ -47,6 +50,12 @@ def kiosk_view(request):
     remaining_seats = max(0, 40 - len(taken_seats))
     generated_ticket = None
 
+    linked_trip = trip_map.get(selected_route)
+    if linked_trip and linked_trip.active_ticket_count != len(taken_seats):
+        linked_trip.active_ticket_count = min(40, len(taken_seats))
+        linked_trip.sales_frozen = linked_trip.active_ticket_count >= 40
+        linked_trip.save()
+
     if request.method == 'POST':
         if remaining_seats <= 0:
             messages.error(request, f'CAPACITY FREEZE (F-05): All 40 seats for {selected_route} are full!')
@@ -58,14 +67,21 @@ def kiosk_view(request):
                 messages.error(request, f'Seat #{seat} is already taken on this route. Please pick an open seat.')
             else:
                 fare = live_routes[selected_route]
-                generated_ticket = Ticket.objects.create(
-                    route_name=selected_route,
-                    seat_number=seat,
-                    official_fare=fare,
-                    payment_method=pay_method,
-                )
-                taken_seats.append(seat)
-                remaining_seats = max(0, 40 - len(taken_seats))
+                with transaction.atomic():
+                    generated_ticket = Ticket.objects.create(
+                        route_name=selected_route,
+                        seat_number=seat,
+                        official_fare=fare,
+                        payment_method=pay_method,
+                    )
+                    taken_seats.append(seat)
+                    remaining_seats = max(0, 40 - len(taken_seats))
+
+                    if linked_trip:
+                        linked_trip.active_ticket_count = min(40, len(taken_seats))
+                        linked_trip.sales_frozen = linked_trip.active_ticket_count >= 40
+                        linked_trip.save()
+
                 messages.success(request, f'Ticket {generated_ticket.ticket_code} issued for Seat #{seat}!')
 
     available_seats = [s for s in range(1, 41) if s not in taken_seats]
@@ -216,3 +232,4 @@ def profile_view(request):
     else:
         form = ProfileUpdateForm(instance=request.user)
     return render(request, 'accounts/profile.html', {'form': form})
+    
